@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HOTLINE BPO — Cloud Operations & Lead CRM</title>
+  <title>HOTLINE BPO — Session Operations & Lead CRM</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -275,7 +275,7 @@
           </div>
           <div>
             <h1 class="text-xl font-extrabold tracking-tight">HOTLINE BPO</h1>
-            <p class="text-xs text-blue-100">Cloud Lead Operations & Routing Portal</p>
+            <p class="text-xs text-blue-100">Session Lead Operations & Routing Portal</p>
           </div>
         </div>
       </div>
@@ -283,9 +283,9 @@
       <form id="login-form" class="p-7 space-y-5" novalidate>
         <div class="flex items-center justify-between text-xs">
           <span class="font-semibold text-slate-600">Sign in with email or buyer code</span>
-          <span id="cloud-boot-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 font-semibold">
-            <span class="w-2 h-2 rounded-full bg-blue-600 animate-pulse"></span>
-            <span>Connecting...</span>
+          <span id="session-boot-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 font-semibold">
+            <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+            <span>Session Ready</span>
           </span>
         </div>
 
@@ -362,7 +362,7 @@
             </div>
             <div>
               <div class="font-extrabold text-base tracking-tight leading-none">HOTLINE BPO</div>
-              <div class="text-[11px] text-blue-200 mt-1">Cloud Lead CRM</div>
+              <div class="text-[11px] text-blue-200 mt-1">Session Lead CRM</div>
             </div>
           </div>
           <button
@@ -535,7 +535,7 @@
         </div>
 
         <div class="flex items-center gap-2.5 shrink-0">
-          <!-- Sync Status Indicator -->
+          <!-- Session Memory Indicator -->
           <div
             id="sync-status-pill"
             class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700 text-xs font-semibold"
@@ -950,8 +950,8 @@
           <!-- JSON Backup Export -->
           <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-xs flex flex-wrap items-center justify-between gap-4">
             <div>
-              <h3 class="text-sm font-bold text-slate-900">Workspace Snapshot Export</h3>
-              <p class="text-xs text-slate-500">Download a portable JSON backup of current buyers and leads</p>
+              <h3 class="text-sm font-bold text-slate-900">Session Snapshot Export</h3>
+              <p class="text-xs text-slate-500">Download a portable JSON backup of current session buyers and leads</p>
             </div>
             <button
               type="button"
@@ -966,27 +966,9 @@
     </div>
   </div>
 
-  <!-- Firebase Cloud Firestore Engine + Resilient Session Memory Fallback -->
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import {
-      getAuth,
-      signInAnonymously,
-      signInWithCustomToken
-    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import {
-      getFirestore,
-      doc,
-      getDoc,
-      setDoc,
-      addDoc,
-      updateDoc,
-      deleteDoc,
-      onSnapshot,
-      collection
-    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
-    // --- Default Seed Data (Admin & Agent kept identical; Buyers have unique special login codes) ---
+  <!-- Session-Memory-Only CRM Engine -->
+  <script>
+    // --- Default Session Seed Data ---
     const DEFAULT_CREDENTIALS = {
       adminEmail: "admin@hotlinebpo.com",
       adminPassword: "Admin@123",
@@ -1104,22 +1086,16 @@
       }
     ];
 
-    // --- Application State ---
+    // --- Session Memory State ---
     const state = {
-      cloudReady: false,
-      cloudMode: "connecting", // 'cloud' | 'memory'
-      db: null,
-      auth: null,
-      user: null,
-      appId: typeof __app_id !== "undefined" ? __app_id : "hotline-bpo-crm-v1",
       sessionRole: null, // 'admin' | 'agent' | 'buyer'
       sessionEmail: null,
       sessionBuyerId: null,
       sessionBuyerName: null,
       activeTab: "create-lead",
       credentials: { ...DEFAULT_CREDENTIALS },
-      buyers: [...DEFAULT_BUYERS],
-      leads: [...DEFAULT_LEADS],
+      buyers: DEFAULT_BUYERS.map((b) => ({ ...b })),
+      leads: DEFAULT_LEADS.map((l) => ({ ...l })),
       pendingConfirmCallback: null
     };
 
@@ -1165,36 +1141,6 @@
       document.getElementById("confirm-modal").classList.add("hidden");
     }
 
-    function updateSyncIndicators(mode, detailText) {
-      state.cloudMode = mode;
-      const bootBadge = document.getElementById("cloud-boot-badge");
-      const syncDot = document.getElementById("sync-dot");
-      const syncLabel = document.getElementById("sync-label");
-      const syncPill = document.getElementById("sync-status-pill");
-
-      if (mode === "cloud") {
-        if (bootBadge) {
-          bootBadge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-semibold";
-          bootBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span>Cloud Ready</span>`;
-        }
-        if (syncPill && syncDot && syncLabel) {
-          syncPill.className = "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold";
-          syncDot.className = "w-2 h-2 rounded-full bg-emerald-500";
-          syncLabel.textContent = detailText || "Live Cloud Sync";
-        }
-      } else {
-        if (bootBadge) {
-          bootBadge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 font-semibold";
-          bootBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500"></span><span>Session Ready</span>`;
-        }
-        if (syncPill && syncDot && syncLabel) {
-          syncPill.className = "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700 text-xs font-semibold";
-          syncDot.className = "w-2 h-2 rounded-full bg-amber-500";
-          syncLabel.textContent = detailText || "Session Memory";
-        }
-      }
-    }
-
     // --- Buyer Scoped Lead Visibility ---
     function getScopedLeads() {
       if (state.sessionRole === "buyer") {
@@ -1221,191 +1167,51 @@
       return state.buyers;
     }
 
-    // --- Cloud Firestore Initialization + Automatic Session Memory Fallback ---
-    async function initCloudEngine() {
-      const bootTimeout = setTimeout(() => {
-        if (!state.cloudReady && state.cloudMode === "connecting") {
-          updateSyncIndicators("memory", "Session Memory");
-          renderAll();
-        }
-      }, 3000);
+    // --- Session Memory Write Helpers ---
+    function saveLeadToStore(leadObj) {
+      state.leads.unshift({ id: "local-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6), ...leadObj });
+      renderAll();
+    }
 
-      try {
-        if (typeof __firebase_config === "undefined" || !__firebase_config) {
-          throw new Error("Standalone session mode.");
-        }
-
-        const firebaseConfig = typeof __firebase_config === "string"
-          ? JSON.parse(__firebase_config)
-          : __firebase_config;
-        const app = initializeApp(firebaseConfig);
-        state.auth = getAuth(app);
-        state.db = getFirestore(app);
-
-        if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
-          await signInWithCustomToken(state.auth, __initial_auth_token);
-        } else {
-          await signInAnonymously(state.auth);
-        }
-
-        state.user = state.auth.currentUser;
-        if (!state.user) {
-          throw new Error("Auth user unavailable.");
-        }
-
-        const configDocRef = doc(state.db, "artifacts", state.appId, "public", "data", "crm_config", "main");
-        const buyersColRef = collection(state.db, "artifacts", state.appId, "public", "data", "crm_buyers");
-        const leadsColRef = collection(state.db, "artifacts", state.appId, "public", "data", "crm_leads");
-
-        const configSnap = await getDoc(configDocRef);
-        if (!configSnap.exists()) {
-          await setDoc(configDocRef, {
-            ...DEFAULT_CREDENTIALS,
-            initializedAt: Date.now()
-          });
-
-          for (const b of DEFAULT_BUYERS) {
-            await setDoc(doc(buyersColRef, b.id), b);
-          }
-          for (const l of DEFAULT_LEADS) {
-            await setDoc(doc(leadsColRef, l.id), l);
-          }
-        }
-
-        onSnapshot(
-          configDocRef,
-          (snap) => {
-            if (snap.exists()) {
-              const data = snap.data();
-              state.credentials = {
-                adminEmail: data.adminEmail || DEFAULT_CREDENTIALS.adminEmail,
-                adminPassword: data.adminPassword || DEFAULT_CREDENTIALS.adminPassword,
-                agentEmail: data.agentEmail || DEFAULT_CREDENTIALS.agentEmail,
-                agentPassword: data.agentPassword || DEFAULT_CREDENTIALS.agentPassword,
-                buyerEmail: data.buyerEmail || DEFAULT_CREDENTIALS.buyerEmail,
-                buyerPassword: data.buyerPassword || DEFAULT_CREDENTIALS.buyerPassword
-              };
-              populateSettingsInputs();
-            }
-          },
-          () => updateSyncIndicators("memory", "Session Memory")
-        );
-
-        onSnapshot(
-          buyersColRef,
-          (snapshot) => {
-            const list = [];
-            snapshot.forEach((docSnap) => {
-              list.push({ id: docSnap.id, ...docSnap.data() });
-            });
-            list.sort((a, b) => (a.order || 999) - (b.order || 999) || String(a.name).localeCompare(String(b.name)));
-            state.buyers = list;
-            renderAll();
-          },
-          () => updateSyncIndicators("memory", "Session Memory")
-        );
-
-        onSnapshot(
-          leadsColRef,
-          (snapshot) => {
-            const list = [];
-            snapshot.forEach((docSnap) => {
-              list.push({ id: docSnap.id, ...docSnap.data() });
-            });
-            list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-            state.leads = list;
-            renderAll();
-          },
-          () => updateSyncIndicators("memory", "Session Memory")
-        );
-
-        clearTimeout(bootTimeout);
-        state.cloudReady = true;
-        updateSyncIndicators("cloud", "Live Cloud Sync");
-      } catch (err) {
-        clearTimeout(bootTimeout);
-        state.cloudReady = false;
-        updateSyncIndicators("memory", "Session Memory");
+    function updateLeadInStore(docId, patch) {
+      const idx = state.leads.findIndex((l) => l.id === docId);
+      if (idx !== -1) {
+        state.leads[idx] = { ...state.leads[idx], ...patch };
         renderAll();
       }
     }
 
-    // --- Storage Write Helpers (Cloud or Session Memory) ---
-    async function saveLeadToStore(leadObj) {
-      if (state.cloudReady && state.db && state.user) {
-        const leadsColRef = collection(state.db, "artifacts", state.appId, "public", "data", "crm_leads");
-        await addDoc(leadsColRef, leadObj);
-      } else {
-        state.leads.unshift({ id: "local-" + Date.now(), ...leadObj });
-        renderAll();
-      }
+    function deleteLeadFromStore(docId) {
+      state.leads = state.leads.filter((l) => l.id !== docId);
+      renderAll();
     }
 
-    async function updateLeadInStore(docId, patch) {
-      if (state.cloudReady && state.db && state.user) {
-        const leadRef = doc(state.db, "artifacts", state.appId, "public", "data", "crm_leads", docId);
-        await updateDoc(leadRef, patch);
+    function saveBuyerToStore(docId, buyerData) {
+      if (docId) {
+        const idx = state.buyers.findIndex((b) => b.id === docId);
+        if (idx !== -1) state.buyers[idx] = { ...state.buyers[idx], ...buyerData };
       } else {
-        const idx = state.leads.findIndex((l) => l.id === docId);
-        if (idx !== -1) {
-          state.leads[idx] = { ...state.leads[idx], ...patch };
-          renderAll();
-        }
+        state.buyers.push({
+          id: "buyer-" + Date.now() + "-" + Math.random().toString(36).slice(2, 5),
+          ...buyerData,
+          order: state.buyers.length + 1
+        });
       }
+      renderAll();
     }
 
-    async function deleteLeadFromStore(docId) {
-      if (state.cloudReady && state.db && state.user) {
-        const leadRef = doc(state.db, "artifacts", state.appId, "public", "data", "crm_leads", docId);
-        await deleteDoc(leadRef);
-      } else {
-        state.leads = state.leads.filter((l) => l.id !== docId);
-        renderAll();
-      }
+    function deleteBuyerFromStore(docId) {
+      state.buyers = state.buyers.filter((b) => b.id !== docId);
+      renderAll();
     }
 
-    async function saveBuyerToStore(docId, buyerData) {
-      if (state.cloudReady && state.db && state.user) {
-        const buyersColRef = collection(state.db, "artifacts", state.appId, "public", "data", "crm_buyers");
-        if (docId) {
-          await updateDoc(doc(buyersColRef, docId), buyerData);
-        } else {
-          await addDoc(buyersColRef, { ...buyerData, order: state.buyers.length + 1 });
-        }
-      } else {
-        if (docId) {
-          const idx = state.buyers.findIndex((b) => b.id === docId);
-          if (idx !== -1) state.buyers[idx] = { ...state.buyers[idx], ...buyerData };
-        } else {
-          state.buyers.push({ id: "buyer-" + Date.now(), ...buyerData, order: state.buyers.length + 1 });
-        }
-        renderAll();
-      }
-    }
-
-    async function deleteBuyerFromStore(docId) {
-      if (state.cloudReady && state.db && state.user) {
-        const buyerRef = doc(state.db, "artifacts", state.appId, "public", "data", "crm_buyers", docId);
-        await deleteDoc(buyerRef);
-      } else {
-        state.buyers = state.buyers.filter((b) => b.id !== docId);
-        renderAll();
-      }
-    }
-
-    async function saveCredentialsToStore(patch) {
-      const updated = { ...state.credentials, ...patch };
-      if (state.cloudReady && state.db && state.user) {
-        const configDocRef = doc(state.db, "artifacts", state.appId, "public", "data", "crm_config", "main");
-        await setDoc(configDocRef, updated, { merge: true });
-      } else {
-        state.credentials = updated;
-        populateSettingsInputs();
-      }
+    function saveCredentialsToStore(patch) {
+      state.credentials = { ...state.credentials, ...patch };
+      populateSettingsInputs();
     }
 
     // --- Quick Disposition / Admin Override Helper ---
-    async function applyQuickDisposition(leadDocId, targetStatus) {
+    function applyQuickDisposition(leadDocId, targetStatus) {
       const lead = state.leads.find((l) => l.id === leadDocId);
       if (!lead) return;
 
@@ -1430,7 +1236,7 @@
         ? `${lead.comment ? lead.comment + " | " : ""}[Admin Override Approved on ${stamp}]`
         : `${lead.comment ? lead.comment + " | " : ""}[Marked ${targetStatus} by ${actorTag} on ${stamp}]`;
 
-      await updateLeadInStore(leadDocId, {
+      updateLeadInStore(leadDocId, {
         status: targetStatus,
         comment: updatedComment,
         adminOverridden: lead.adminOverridden || isAdminOverrideApproval,
@@ -2236,7 +2042,6 @@
           return;
         }
 
-        // Fallback check for global buyer credentials if configured in Users & Settings
         const globalBuyerEmail = (state.credentials.buyerEmail || DEFAULT_CREDENTIALS.buyerEmail).trim().toLowerCase();
         const globalBuyerPass = state.credentials.buyerPassword || DEFAULT_CREDENTIALS.buyerPassword;
         if (lowerIdentifier === globalBuyerEmail && pass === globalBuyerPass) {
@@ -2302,7 +2107,7 @@
       document.getElementById("lead-phone").addEventListener("input", updateLiveDuplicateFeedback);
       document.getElementById("lead-buyer-select").addEventListener("change", updateLiveDuplicateFeedback);
 
-      document.getElementById("create-lead-form").addEventListener("submit", async (e) => {
+      document.getElementById("create-lead-form").addEventListener("submit", (e) => {
         e.preventDefault();
 
         const homeownerChecked = document.getElementById("chk-homeowner").checked;
@@ -2360,28 +2165,23 @@
           createdAt: Date.now()
         };
 
-        try {
-          await saveLeadToStore(newLead);
-          e.target.reset();
-          renderBuyerDropdowns();
-          updateLiveDuplicateFeedback();
-          showToast(`Lead ${newLead.leadCode} saved for ${buyerName}.`);
-        } catch (err) {
-          console.error(err);
-          showToast("Failed to save lead.", true);
-        }
+        saveLeadToStore(newLead);
+        e.target.reset();
+        renderBuyerDropdowns();
+        updateLiveDuplicateFeedback();
+        showToast(`Lead ${newLead.leadCode} saved in session for ${buyerName}.`);
       });
 
       document.getElementById("queue-search-input").addEventListener("input", renderLeadsQueue);
       document.getElementById("queue-buyer-filter").addEventListener("change", renderLeadsQueue);
       document.getElementById("queue-agent-filter").addEventListener("change", renderLeadsQueue);
 
-      document.addEventListener("click", async (e) => {
+      document.addEventListener("click", (e) => {
         const quickBtn = e.target.closest(".quick-status-btn");
         if (quickBtn) {
           const docId = quickBtn.getAttribute("data-quick-status");
           const targetStatus = quickBtn.getAttribute("data-target-status");
-          await applyQuickDisposition(docId, targetStatus);
+          applyQuickDisposition(docId, targetStatus);
           return;
         }
 
@@ -2398,8 +2198,8 @@
           openConfirmModal(
             "Delete Lead Record",
             `Are you sure you want to permanently delete ${lead ? lead.leadCode : "this lead"}?`,
-            async () => {
-              await deleteLeadFromStore(docId);
+            () => {
+              deleteLeadFromStore(docId);
               showToast("Lead deleted.");
             }
           );
@@ -2429,19 +2229,19 @@
           openConfirmModal(
             "Remove Buyer",
             `Remove "${buyer ? buyer.name : "this buyer"}" from the routing list?`,
-            async () => {
-              await deleteBuyerFromStore(docId);
+            () => {
+              deleteBuyerFromStore(docId);
               showToast("Buyer removed.");
             }
           );
         }
       });
 
-      document.getElementById("modal-override-approve-btn").addEventListener("click", async () => {
+      document.getElementById("modal-override-approve-btn").addEventListener("click", () => {
         if (state.sessionRole !== "admin") return;
         const docId = document.getElementById("edit-lead-doc-id").value;
         document.getElementById("edit-status").value = "Quoted";
-        await applyQuickDisposition(docId, "Quoted");
+        applyQuickDisposition(docId, "Quoted");
         closeLeadModal();
       });
 
@@ -2455,15 +2255,15 @@
         openConfirmModal(
           "Delete Lead Record",
           `Permanently delete ${lead ? lead.leadCode : "this lead"}?`,
-          async () => {
-            await deleteLeadFromStore(docId);
+          () => {
+            deleteLeadFromStore(docId);
             closeLeadModal();
             showToast("Lead deleted.");
           }
         );
       });
 
-      document.getElementById("lead-edit-form").addEventListener("submit", async (e) => {
+      document.getElementById("lead-edit-form").addEventListener("submit", (e) => {
         e.preventDefault();
         const isAdmin = state.sessionRole === "admin";
         const isBuyer = state.sessionRole === "buyer";
@@ -2485,7 +2285,7 @@
           const statusChanged = existing.status !== newStatus;
           const commentChanged = existing.comment !== newComment;
           if (statusChanged || commentChanged) {
-            await updateLeadInStore(docId, {
+            updateLeadInStore(docId, {
               status: newStatus,
               comment: newComment
             });
@@ -2495,7 +2295,6 @@
           return;
         }
 
-        // Admin full update & override logic
         const newBuyerId = document.getElementById("edit-buyer-id").value;
         const newBuyerObj = state.buyers.find((b) => b.id === newBuyerId);
         const newBuyerName = newBuyerObj ? newBuyerObj.name : getBuyerName(newBuyerId);
@@ -2509,7 +2308,7 @@
         const wasRejectedAndNowApproved = existing.status === "Rejected" && newStatus === "Quoted";
         const statusOrCommentChanged = existing.status !== newStatus || existing.comment !== newComment;
 
-        await updateLeadInStore(docId, {
+        updateLeadInStore(docId, {
           firstName: document.getElementById("edit-first-name").value.trim(),
           lastName: document.getElementById("edit-last-name").value.trim(),
           dob: document.getElementById("edit-dob").value,
@@ -2546,7 +2345,7 @@
         if (typeof cb === "function") await cb();
       });
 
-      document.getElementById("buyer-form").addEventListener("submit", async (e) => {
+      document.getElementById("buyer-form").addEventListener("submit", (e) => {
         e.preventDefault();
         if (state.sessionRole !== "admin") return;
 
@@ -2556,7 +2355,7 @@
         const dailyCap = Number(document.getElementById("buyer-cap-input").value) || 50;
         const status = document.getElementById("buyer-status-input").value;
 
-        await saveBuyerToStore(docId || null, { name, loginCode, dailyCap, status });
+        saveBuyerToStore(docId || null, { name, loginCode, dailyCap, status });
 
         document.getElementById("buyer-form").reset();
         document.getElementById("buyer-edit-doc-id").value = "";
@@ -2572,32 +2371,32 @@
         document.getElementById("cancel-buyer-edit-btn").classList.add("hidden");
       });
 
-      document.getElementById("admin-cred-form").addEventListener("submit", async (e) => {
+      document.getElementById("admin-cred-form").addEventListener("submit", (e) => {
         e.preventDefault();
         if (state.sessionRole !== "admin") return;
         const adminEmail = document.getElementById("settings-admin-email").value.trim();
         const adminPassword = document.getElementById("settings-admin-password").value;
-        await saveCredentialsToStore({ adminEmail, adminPassword });
+        saveCredentialsToStore({ adminEmail, adminPassword });
         showToast("Admin login credentials updated.");
       });
 
-      document.getElementById("agent-cred-form").addEventListener("submit", async (e) => {
+      document.getElementById("agent-cred-form").addEventListener("submit", (e) => {
         e.preventDefault();
         if (state.sessionRole !== "admin") return;
         const agentEmail = document.getElementById("settings-agent-email").value.trim();
         const agentPassword = document.getElementById("settings-agent-password").value;
-        await saveCredentialsToStore({ agentEmail, agentPassword });
+        saveCredentialsToStore({ agentEmail, agentPassword });
         showToast("Agent login credentials updated.");
       });
 
-      document.getElementById("buyer-cred-form").addEventListener("submit", async (e) => {
+      document.getElementById("buyer-cred-form").addEventListener("submit", (e) => {
         e.preventDefault();
         if (state.sessionRole !== "admin") return;
         const buyerEmail = document.getElementById("settings-buyer-email").value.trim();
         const buyerPassword = document.getElementById("settings-buyer-password").value;
-        await saveCredentialsToStore({ buyerEmail, buyerPassword });
+        saveCredentialsToStore({ buyerEmail, buyerPassword });
         if (state.buyers[0]) {
-          await saveBuyerToStore(state.buyers[0].id, {
+          saveBuyerToStore(state.buyers[0].id, {
             email: buyerEmail,
             password: buyerPassword
           });
@@ -2621,7 +2420,7 @@
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = `hotline-bpo-backup-${new Date().toISOString().slice(0, 10)}.json`;
+        a.download = `hotline-bpo-session-backup-${new Date().toISOString().slice(0, 10)}.json`;
         document.body.appendChild(a);
         a.click();
         a.remove();
@@ -2630,10 +2429,9 @@
       });
     }
 
-    // Boot Application
+    // Boot Session CRM
     bindEvents();
     renderAll();
-    initCloudEngine();
   </script>
 </body>
 </html>
